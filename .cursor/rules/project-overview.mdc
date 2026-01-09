@@ -1,0 +1,60 @@
+---
+description: Trading Signals project overview and core conventions
+globs: 
+alwaysApply: true
+---
+
+# Trading Signals - Project Overview
+
+You are working on a Python quant trading signals system for US equities.
+
+## Tech Stack
+- Python 3.11+
+- PostgreSQL (Neon cloud with SSL)
+- SQLAlchemy 2.0 + psycopg2-binary
+- pandas for data manipulation
+- scikit-learn for ML
+- structlog for structured logging
+- tenacity for retry logic
+- Jinja2 for HTML templating
+
+## Core Conventions
+
+### Type Hints Required
+Always use type hints for function signatures:
+```python
+def fetch_prices(ticker: str, start_date: date, end_date: date) -> pd.DataFrame:
+```
+
+### Timezone-Aware Datetimes
+ALL datetimes must use Europe/London timezone:
+```python
+from zoneinfo import ZoneInfo
+LONDON_TZ = ZoneInfo("Europe/London")
+now = datetime.now(LONDON_TZ)
+```
+
+### Idempotent Database Operations
+Always use upsert patterns for data ingestion:
+```python
+stmt = insert(table).values(records)
+stmt = stmt.on_conflict_do_update(index_elements=['ticker', 'date'], ...)
+```
+
+### Structured Logging
+Use structlog with context:
+```python
+logger.info("operation_complete", ticker=ticker, count=len(df))
+```
+
+### Retry Logic for APIs
+All external API calls must have retry with exponential backoff:
+```python
+@retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=2, max=10))
+```
+
+## Key Files
+- @app/config.py - Configuration and constants
+- @app/db.py - Database helpers
+- @app/schema.sql - Database DDL
+- @AGENTS.md - Full project documentation

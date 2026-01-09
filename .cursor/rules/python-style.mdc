@@ -1,0 +1,68 @@
+---
+description: Python coding standards for this project
+globs: app/**/*.py
+alwaysApply: false
+---
+
+# Python Coding Guidelines
+
+## Style Requirements
+- Use type hints for ALL function parameters and return types
+- Follow PEP 8 with max line length 100
+- Use Google-style docstrings for public functions
+- Use early returns to reduce nesting
+- Prefer composition over inheritance
+
+## Import Order
+```python
+# Standard library
+import os
+from datetime import date, datetime
+from typing import Any
+
+# Third-party
+import pandas as pd
+import structlog
+from sqlalchemy import text
+
+# Local
+from app.config import settings, LONDON_TZ
+from app.db import get_session
+```
+
+## Error Handling Pattern
+```python
+def process_ticker(ticker: str) -> dict | None:
+    """Process a single ticker, returning None on failure."""
+    try:
+        result = api_call(ticker)
+        return result
+    except ApiError as e:
+        logger.error("api_failed", ticker=ticker, error=str(e))
+        return None
+    except Exception as e:
+        logger.exception("unexpected_error", ticker=ticker)
+        raise
+```
+
+## CLI Pattern
+All scripts must have consistent CLI interface:
+```python
+import argparse
+
+def main():
+    parser = argparse.ArgumentParser(description="...")
+    parser.add_argument("--lookback_days", type=int, default=90)
+    parser.add_argument("--dry_run", action="store_true")
+    args = parser.parse_args()
+    
+    # Implementation here
+    
+if __name__ == "__main__":
+    main()
+```
+
+## Testing
+- Add `if __name__ == "__main__"` block for manual testing
+- Keep functions small and testable
+- Use dependency injection for external services

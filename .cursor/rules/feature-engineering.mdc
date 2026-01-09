@@ -1,0 +1,108 @@
+---
+description: Feature engineering and ML model guidelines - CRITICAL no lookahead bias rules
+globs: app/build_features.py,app/train.py,app/score_week.py
+alwaysApply: false
+---
+
+# Feature Engineering & ML Guidelines
+
+## CRITICAL: No Lookahead Bias
+
+**All features must be computed strictly from data available at prediction time.**
+
+### Time Boundaries
+```python
+# For scoring week starting Monday Jan 6:
+week_start = date(2025, 1, 6)  # Monday
+
+# Prior week = the COMPLETED week before
+prior_friday = week_start - timedelta(days=3)   # Jan 3
+prior_monday = prior_friday - timedelta(days=4)  # Dec 30
+
+# Data cutoff = Sunday before week_start
+data_cutoff = week_start - timedelta(days=1)     # Jan 5
+
+# Label = next week return (only for training, not scoring)
+# Mon Jan 6 open -> Fri Jan 10 close
+```
+
+### Feature Computation Rules
+1. News features: only from `prior_monday` to `prior_friday`
+2. Price features: only data through `data_cutoff`
+3. Volume stats: use trailing N days ending at `data_cutoff`
+4. Never include current week data in features
+
+## Feature Definitions
+
+### News-Derived (Prior Week Only)
+```python
+# Counts
+news_count = len(news_df)
+pos_news_count = (news_df['sentiment_score'] > 0.2).sum()
+neg_news_count = (news_df['sentiment_score'] < -0.2).sum()
+
+# Sentiment stats
+avg_sentiment = news_df['sentiment_score'].mean()
+sentiment_volatility = news_df['sentiment_score'].std()
+
+# Freshness-weighted (more recent = higher weight)
+# Weight by days from Monday (Mon=0.6, Tue=0.7, Wed=0.8, Thu=0.9, Fri=1.0)
+weights = news_df['day_of_week'].map({0: 0.6, 1: 0.7, 2: 0.8, 3: 0.9, 4: 1.0})
+freshness_weighted_sentiment = (news_df['sentiment_score'] * weights).sum() / weights.sum()
+
+# Event type counts
+earnings_count = (news_df['event_type'] == 'earnings').sum()
+# ... etc
+```
+
+### Price-Derived (Point-in-Time)
+```python
+# Prior week return (Mon close to Fri close)
+prior_week_return = (fri_close - mon_close) / mon_close
+
+# 4-week momentum
+four_weeks_ago = prior_friday - timedelta(weeks=4)
+prior_4w_momentum = (fri_close - close_4w_ago) / close_4w_ago
+
+# Realized volatility (std of daily returns)
+daily_returns = prices_df['close'].pct_change()
+realized_vol_1w = daily_returns.std()
+
+# Volume z-score (vs 20-day average)
+avg_vol_20d = prices_df['volume'].tail(20).mean()
+std_vol_20d = prices_df['volume'].tail(20).std()
+last_week_avg_vol = prices_df['volume'].tail(5).mean()
+volume_zscore_20d = (last_week_avg_vol - avg_vol_20d) / std_vol_20d
+```
+
+## Filtering Rules (Applied at Scoring)
+```python
+# Minimum price
+df = df[df['last_close'] > 2.0]
+
+# Minimum liquidity
+df = df[df['avg_dollar_vol_20d'] > 2_000_000]
+
+# Industry filter
+df = df[df['industry'].str.lower().isin(ALLOWED_INDUSTRIES)]
+
+# Sufficient history
+df = df[df['price_days'] >= 20]
+```
+
+## Model Training
+- Use LogisticRegression with StandardScaler
+- Rolling window: last 52 weeks (min 12 weeks)
+- Time-series split: train on older, validate on newer
+- Save model artifacts with timestamp versioning
+
+## Label Definition
+```python
+# Binary classification
+label = 1 if next_week_return > 0 else 0
+
+# next_week_return = (fri_close - mon_open) / mon_open
+# Use Monday OPEN as entry (realistic execution)
+```
+
+@app/config.py

@@ -1,0 +1,116 @@
+---
+description: USE WHEN filtering tickers by industry or checking if a stock should be included/excluded
+globs: 
+alwaysApply: false
+---
+
+# Industry Filtering Rules
+
+## ALLOWED Industries (Include)
+
+Match these industries (case-insensitive):
+
+### Healthcare
+- Biotechnology
+- Pharmaceuticals
+- Health Care Technology
+- Healthcare Technology
+
+### Technology
+- Application Software
+- Software - Application
+- Infrastructure Software
+- Software - Infrastructure
+- Systems Software
+- Networking Software
+- Cybersecurity
+- Security Software
+
+### Transportation
+- Marine Shipping
+- Shipping
+- Trucking
+- Logistics
+- Integrated Freight & Logistics
+
+### Energy Services
+- Oil & Gas Equipment & Services
+- Oil & Gas Drilling
+- Oilfield Services
+
+### Financials
+- Regional Banks
+- Banks - Regional
+- Specialty Finance
+- Consumer Finance
+- Payment Services
+- Credit Services
+
+## EXCLUDED (Filter Out)
+
+### By Industry/Sector
+- Retail
+- Consumer Discretionary
+- Entertainment
+- Restaurants
+- Hotels
+- Consumer Services
+
+### By Country (China ADRs)
+```python
+excluded_countries = {'cn', 'china', 'hk', 'hong kong'}
+if ticker_data['country'].lower() in excluded_countries:
+    exclude = True
+```
+
+### By Name Keywords
+```python
+excluded_keywords = {
+    'acquisition', 'spac', 'blank check',  # SPACs
+    'crypto', 'blockchain', 'bitcoin',      # Crypto
+    'mining', 'exploration',                # Mining
+    'cannabis', 'marijuana',                # Cannabis
+}
+if any(kw in ticker_name.lower() for kw in excluded_keywords):
+    exclude = True
+```
+
+### Specific Exclusions (Meme/Social Stocks)
+```python
+excluded_tickers = {'GME', 'AMC', 'BBBY', 'BB', 'NOK', 'KOSS'}
+```
+
+## Implementation Pattern
+```python
+def should_include_ticker(ticker_data: dict) -> tuple[bool, str | None]:
+    """
+    Check if ticker should be included in universe.
+    Returns (include: bool, exclude_reason: str | None)
+    """
+    industry = (ticker_data.get('industry') or '').lower()
+    sector = (ticker_data.get('sector') or '').lower()
+    country = (ticker_data.get('country') or '').lower()
+    name = (ticker_data.get('name') or '').lower()
+    ticker = ticker_data.get('ticker', '').upper()
+    
+    # Check exclusions first
+    if country in EXCLUDED_COUNTRIES:
+        return False, f"China ADR: {country}"
+    
+    if ticker in EXCLUDED_TICKERS:
+        return False, "Meme stock"
+    
+    for kw in EXCLUDED_KEYWORDS:
+        if kw in name:
+            return False, f"Excluded keyword: {kw}"
+    
+    # Check inclusions
+    for allowed in ALLOWED_INDUSTRIES:
+        if allowed in industry:
+            return True, None
+    
+    return False, f"Industry not in allowed list: {industry}"
+```
+
+@app/config.py
+@sector_map.csv

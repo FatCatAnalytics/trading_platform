@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trading Signals Report - {{ week_label }}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --success-color: #27ae60;
+            --warning-color: #f39c12;
+            --danger-color: #e74c3c;
+            --muted-color: #6c757d;
+        }
+        
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background-color: #f8f9fa;
+            color: #2c3e50;
+        }
+        
+        .report-header {
+            background: linear-gradient(135deg, var(--primary-color) 0%, #34495e 100%);
+            color: white;
+            padding: 2rem 0;
+            margin-bottom: 2rem;
+        }
+        
+        .report-header h1 {
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+        
+        .report-meta {
+            opacity: 0.9;
+            font-size: 0.9rem;
+        }
+        
+        .signal-card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+            margin-bottom: 1.5rem;
+            overflow: hidden;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        .signal-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.12);
+        }
+        
+        .signal-header {
+            padding: 1.25rem;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        
+        .rank-badge {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1.25rem;
+            flex-shrink: 0;
+        }
+        
+        .rank-1 { background: linear-gradient(135deg, #f6d365 0%, #fda085 100%); color: #5d4e37; }
+        .rank-2 { background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%); color: #4a5568; }
+        .rank-3 { background: linear-gradient(135deg, #d299c2 0%, #fef9d7 100%); color: #5d4e37; }
+        .rank-default { background: #e9ecef; color: var(--muted-color); }
+        
+        .ticker-info h3 {
+            margin: 0;
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+        
+        .ticker-info .company-name {
+            color: var(--muted-color);
+            font-size: 0.9rem;
+            margin-top: 0.25rem;
+        }
+        
+        .score-display {
+            margin-left: auto;
+            text-align: right;
+        }
+        
+        .score-value {
+            font-size: 2rem;
+            font-weight: 700;
+            line-height: 1;
+        }
+        
+        .score-high { color: var(--success-color); }
+        .score-medium { color: var(--warning-color); }
+        .score-low { color: var(--danger-color); }
+        
+        .score-label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--muted-color);
+        }
+        
+        .signal-body {
+            padding: 1.25rem;
+        }
+        
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+        
+        .metric-item {
+            text-align: center;
+            padding: 0.75rem;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+        
+        .metric-value {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--primary-color);
+        }
+        
+        .metric-label {
+            font-size: 0.75rem;
+            color: var(--muted-color);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .positive { color: var(--success-color); }
+        .negative { color: var(--danger-color); }
+        
+        .tags-section {
+            margin-bottom: 1rem;
+        }
+        
+        .tag {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            margin-right: 0.5rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .tag-sector {
+            background: #e3f2fd;
+            color: #1565c0;
+        }
+        
+        .tag-industry {
+            background: #f3e5f5;
+            color: #7b1fa2;
+        }
+        
+        .tag-exchange {
+            background: #e8f5e9;
+            color: #2e7d32;
+        }
+        
+        .risk-flag {
+            background: #ffebee;
+            color: var(--danger-color);
+        }
+        
+        .driver-tag {
+            background: #e8f5e9;
+            color: var(--success-color);
+        }
+        
+        .headlines-section {
+            background: #fafbfc;
+            padding: 1rem 1.25rem;
+            border-top: 1px solid #eee;
+        }
+        
+        .headlines-title {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--muted-color);
+            margin-bottom: 0.75rem;
+            font-weight: 600;
+        }
+        
+        .headline-item {
+            padding: 0.5rem 0;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .headline-item:last-child {
+            border-bottom: none;
+        }
+        
+        .headline-text {
+            font-size: 0.9rem;
+            color: var(--primary-color);
+            text-decoration: none;
+            display: block;
+            margin-bottom: 0.25rem;
+        }
+        
+        .headline-text:hover {
+            color: #3498db;
+        }
+        
+        .headline-meta {
+            font-size: 0.75rem;
+            color: var(--muted-color);
+        }
+        
+        .summary-cards {
+            margin-bottom: 2rem;
+        }
+        
+        .summary-card {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+            text-align: center;
+        }
+        
+        .summary-card i {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .summary-card .value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--primary-color);
+        }
+        
+        .summary-card .label {
+            color: var(--muted-color);
+            font-size: 0.9rem;
+        }
+        
+        .footer {
+            text-align: center;
+            padding: 2rem 0;
+            color: var(--muted-color);
+            font-size: 0.85rem;
+        }
+        
+        .no-headlines {
+            color: var(--muted-color);
+            font-style: italic;
+            font-size: 0.9rem;
+        }
+        
+        @media print {
+            .report-header {
+                background: var(--primary-color) !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            
+            .signal-card {
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="report-header">
+        <div class="container">
+            <h1><i class="bi bi-graph-up-arrow me-2"></i>Weekly Trading Signals</h1>
+            <p class="report-meta mb-0">
+                <i class="bi bi-calendar-week me-1"></i>{{ week_label }}
+                <span class="mx-2">|</span>
+                <i class="bi bi-clock me-1"></i>Generated {{ generated_at.strftime('%Y-%m-%d %H:%M %Z') }}
+                <span class="mx-2">|</span>
+                <i class="bi bi-cpu me-1"></i>Model: {{ model_version }}
+            </p>
+        </div>
+    </header>
+    
+    <main class="container">
+        <!-- Summary Cards -->
+        <div class="row summary-cards g-4 mb-4">
+            <div class="col-md-4">
+                <div class="summary-card">
+                    <i class="bi bi-lightning-charge text-warning"></i>
+                    <div class="value">{{ total_signals }}</div>
+                    <div class="label">Total Signals</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="summary-card">
+                    <i class="bi bi-trophy text-success"></i>
+                    <div class="value">
+                        {% if signals %}{{ signals[0].score_pct }}{% else %}N/A{% endif %}
+                    </div>
+                    <div class="label">Top Signal Score</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="summary-card">
+                    <i class="bi bi-calendar-check text-primary"></i>
+                    <div class="value">{{ week_start.strftime('%b %d') }}</div>
+                    <div class="label">Week Start</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Signal Cards -->
+        <div class="signals-list">
+            {% for signal in signals %}
+            <div class="signal-card">
+                <div class="signal-header">
+                    <div class="rank-badge {% if signal.rank == 1 %}rank-1{% elif signal.rank == 2 %}rank-2{% elif signal.rank == 3 %}rank-3{% else %}rank-default{% endif %}">
+                        {{ signal.rank }}
+                    </div>
+                    <div class="ticker-info">
+                        <h3>{{ signal.ticker }}</h3>
+                        <div class="company-name">{{ signal.name }}</div>
+                    </div>
+                    <div class="score-display">
+                        <div class="score-value {% if signal.score >= 0.7 %}score-high{% elif signal.score >= 0.5 %}score-medium{% else %}score-low{% endif %}">
+                            {{ signal.score_pct }}
+                        </div>
+                        <div class="score-label">Probability</div>
+                    </div>
+                </div>
+                
+                <div class="signal-body">
+                    <!-- Tags -->
+                    <div class="tags-section">
+                        <span class="tag tag-sector">{{ signal.sector }}</span>
+                        <span class="tag tag-industry">{{ signal.industry }}</span>
+                        <span class="tag tag-exchange">{{ signal.exchange }}</span>
+                        {% for flag in signal.risk_flags %}
+                        <span class="tag risk-flag"><i class="bi bi-exclamation-triangle me-1"></i>{{ flag }}</span>
+                        {% endfor %}
+                    </div>
+                    
+                    <!-- Metrics Grid -->
+                    <div class="metrics-grid">
+                        <div class="metric-item">
+                            <div class="metric-value {% if signal.avg_sentiment and signal.avg_sentiment > 0 %}positive{% elif signal.avg_sentiment and signal.avg_sentiment < 0 %}negative{% endif %}">
+                                {{ signal.avg_sentiment_fmt }}
+                            </div>
+                            <div class="metric-label">Sentiment</div>
+                        </div>
+                        <div class="metric-item">
+                            <div class="metric-value {% if signal.prior_week_return and signal.prior_week_return > 0 %}positive{% elif signal.prior_week_return and signal.prior_week_return < 0 %}negative{% endif %}">
+                                {{ signal.prior_week_return_fmt }}
+                            </div>
+                            <div class="metric-label">Prior Week</div>
+                        </div>
+                        <div class="metric-item">
+                            <div class="metric-value">{{ signal.realized_vol_fmt }}</div>
+                            <div class="metric-label">Volatility (1W)</div>
+                        </div>
+                        <div class="metric-item">
+                            <div class="metric-value">{{ signal.avg_dollar_vol_fmt }}</div>
+                            <div class="metric-label">Avg Volume</div>
+                        </div>
+                        <div class="metric-item">
+                            <div class="metric-value">{{ signal.market_cap_fmt }}</div>
+                            <div class="metric-label">Market Cap</div>
+                        </div>
+                    </div>
+                    
+                    <!-- Key Drivers -->
+                    {% if signal.key_drivers %}
+                    <div class="tags-section">
+                        <small class="text-muted d-block mb-2">Key Drivers:</small>
+                        {% for driver in signal.key_drivers %}
+                        <span class="tag driver-tag">{{ driver }}</span>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+                
+                <!-- Headlines -->
+                <div class="headlines-section">
+                    <div class="headlines-title">
+                        <i class="bi bi-newspaper me-1"></i>Recent Headlines
+                    </div>
+                    {% if signal.headlines %}
+                        {% for headline in signal.headlines %}
+                        <div class="headline-item">
+                            <a href="{{ headline.url }}" target="_blank" rel="noopener" class="headline-text">
+                                {{ headline.headline }}
+                            </a>
+                            <div class="headline-meta">
+                                <span>{{ headline.source }}</span>
+                                <span class="mx-1">|</span>
+                                <span>{{ headline.published_at.strftime('%b %d, %H:%M') if headline.published_at else 'N/A' }}</span>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="no-headlines mb-0">No recent headlines available</p>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </main>
+    
+    <footer class="footer">
+        <div class="container">
+            <p class="mb-1">
+                <i class="bi bi-info-circle me-1"></i>
+                This report is for informational purposes only and does not constitute investment advice.
+            </p>
+            <p class="mb-0">
+                Generated by Trading Signals System | Model Version: {{ model_version }}
+            </p>
+        </div>
+    </footer>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

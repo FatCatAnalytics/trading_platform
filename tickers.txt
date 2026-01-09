@@ -1,0 +1,183 @@
+# Trading Signals Universe - Phase 1
+# One ticker per line, # for comments
+# ~100 tickers across allowed industries
+
+# ============================================
+# BIOTECHNOLOGY
+# ============================================
+GILD
+BIIB
+VRTX
+REGN
+MRNA
+BNTX
+SGEN
+ALNY
+BMRN
+INCY
+EXEL
+SRPT
+IONS
+UTHR
+NBIX
+HZNP
+PCVX
+RCUS
+LEGN
+KRYS
+
+# ============================================
+# PHARMACEUTICALS
+# ============================================
+PFE
+MRK
+LLY
+ABBV
+BMY
+JNJ
+AZN
+NVO
+GSK
+SNY
+TEVA
+ZTS
+VTRS
+
+# ============================================
+# HEALTH CARE TECHNOLOGY
+# ============================================
+VEEV
+HIMS
+TDOC
+DOCS
+CERT
+ONEM
+AMWL
+GDRX
+TALK
+
+# ============================================
+# APPLICATION SOFTWARE
+# ============================================
+CRM
+ADBE
+NOW
+WDAY
+SNOW
+DDOG
+MDB
+TEAM
+HUBS
+ZM
+DOCU
+OKTA
+TWLO
+BILL
+PAYC
+PCTY
+APPF
+ESTC
+
+# ============================================
+# INFRASTRUCTURE / SYSTEMS SOFTWARE
+# ============================================
+MSFT
+ORCL
+VMW
+SPLK
+NET
+CFLT
+PATH
+GTLB
+FIVN
+RNG
+NEWR
+
+# ============================================
+# CYBERSECURITY (Small-Mid Cap Focus)
+# ============================================
+CRWD
+ZS
+PANW
+FTNT
+S
+CYBR
+TENB
+QLYS
+RPD
+VRNS
+
+# ============================================
+# MARINE SHIPPING
+# ============================================
+ZIM
+MATX
+DAC
+GOGL
+SBLK
+GNK
+EGLE
+DSX
+NMM
+SB
+
+# ============================================
+# LOGISTICS & TRUCKING
+# ============================================
+XPO
+JBHT
+ODFL
+WERN
+KNX
+SNDR
+CHRW
+HUBG
+ARCB
+SAIA
+
+# ============================================
+# OIL & GAS EQUIPMENT & SERVICES
+# ============================================
+SLB
+HAL
+BKR
+NOV
+FTI
+PTEN
+HP
+RES
+OII
+WHD
+LBRT
+PUMP
+
+# ============================================
+# REGIONAL BANKS
+# ============================================
+WAL
+EWBC
+FHN
+GBCI
+UMBF
+PNFP
+FFIN
+SBCF
+IBOC
+CADE
+HOPE
+BRKL
+
+# ============================================
+# SPECIALTY FINANCE / PAYMENTS
+# ============================================
+PYPL
+SQ
+AFRM
+UPST
+SOFI
+ALLY
+CACC
+OMF
+SYF
+LPRO
+TREE

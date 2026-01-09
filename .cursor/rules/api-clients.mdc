@@ -1,0 +1,81 @@
+---
+description: API client patterns for Marketstack and Finnhub
+globs: app/clients/*.py
+alwaysApply: false
+---
+
+# API Client Guidelines
+
+## Required Components
+
+### Retry Logic
+```python
+from tenacity import retry, stop_after_attempt, wait_exponential, retry_if_exception_type
+import requests
+
+@retry(
+    stop=stop_after_attempt(3),
+    wait=wait_exponential(multiplier=1, min=2, max=10),
+    retry=retry_if_exception_type((requests.RequestException, TimeoutError))
+)
+def _make_request(self, endpoint: str, params: dict) -> dict:
+    response = requests.get(f"{self.base_url}/{endpoint}", params=params, timeout=30)
+    response.raise_for_status()
+    return response.json()
+```
+
+### Rate Limiting
+```python
+import time
+
+class RateLimiter:
+    def __init__(self, calls_per_minute: int):
+        self.delay = 60.0 / calls_per_minute
+        self.last_call = 0.0
+    
+    def wait(self):
+        elapsed = time.time() - self.last_call
+        if elapsed < self.delay:
+            time.sleep(self.delay - elapsed)
+        self.last_call = time.time()
+```
+
+### Logging
+```python
+import structlog
+logger = structlog.get_logger()
+
+def fetch_data(self, symbol: str):
+    logger.info("api_request_start", endpoint="eod", symbol=symbol)
+    try:
+        result = self._make_request(...)
+        logger.info("api_request_success", symbol=symbol, records=len(result))
+        return result
+    except Exception as e:
+        logger.error("api_request_failed", symbol=symbol, error=str(e))
+        raise
+```
+
+## Marketstack Specifics
+- Base URL: `http://api.marketstack.com/v1`
+- Free tier: 100 requests/month, 1000 results/request
+- Batch multiple symbols: `?symbols=AAPL,MSFT,GOOG`
+- Required params: `access_key`, `date_from`, `date_to`
+
+## Finnhub Specifics
+- Base URL: `https://finnhub.io/api/v1`
+- Free tier: 60 calls/minute
+- Add 1-second delay between calls
+- Auth: `?token={api_key}` query param
+- Endpoints:
+  - `/stock/profile2?symbol=X` - Company info
+  - `/company-news?symbol=X&from=YYYY-MM-DD&to=YYYY-MM-DD` - News
+  - `/news-sentiment?symbol=X` - Sentiment (may be premium)
+
+## Error Handling
+- Return `None` for missing data (don't raise)
+- Raise custom exceptions for API errors
+- Log all failures with context
+- Continue batch processing on individual failures
+
+@app/config.py

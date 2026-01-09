@@ -1,0 +1,69 @@
+---
+description: Database conventions and SQLAlchemy patterns
+globs: app/db.py,app/models.py,app/schema.sql,app/**/ingest*.py
+alwaysApply: false
+---
+
+# Database Conventions
+
+## Connection (Neon Postgres)
+- Always use SSL: `sslmode=require`
+- Use connection pooling with `pool_pre_ping=True`
+- Handle connection timeouts gracefully
+
+## SQLAlchemy 2.0 Patterns
+
+### Session Management
+```python
+from app.db import get_session
+
+with get_session() as session:
+    result = session.execute(stmt)
+    # Auto-commits on success, auto-rollbacks on exception
+```
+
+### Upsert Pattern (CRITICAL for idempotency)
+```python
+from sqlalchemy.dialects.postgresql import insert
+
+def upsert_records(records: list[dict], table, conflict_cols: list[str]):
+    stmt = insert(table).values(records)
+    stmt = stmt.on_conflict_do_update(
+        index_elements=conflict_cols,
+        set_={col: stmt.excluded[col] for col in update_cols}
+    )
+    session.execute(stmt)
+```
+
+### Insert with Ignore (for deduplication)
+```python
+stmt = insert(table).values(records)
+stmt = stmt.on_conflict_do_nothing(index_elements=['news_id'])
+```
+
+## Schema Conventions
+
+### Naming
+- Tables: `fact_*` for facts, `dim_*` for dimensions, `feat_*` for features
+- Columns: snake_case
+- Indexes: `idx_{table}_{column}`
+- Constraints: `chk_{table}_{description}`, `fk_{table}_{ref}`
+
+### Required Columns
+- Fact tables: include `ingested_at TIMESTAMPTZ DEFAULT NOW()`
+- Dimension tables: include `created_at`, `updated_at`
+- Use `NUMERIC(18,6)` for prices, `BIGINT` for volume
+
+### Idempotent Schema
+- Always include `DROP TABLE IF EXISTS ... CASCADE`
+- Define constraints inline or with ADD CONSTRAINT
+- Create indexes after table definition
+
+## Key Tables
+- `dim_ticker` - Ticker metadata
+- `fact_price_daily` - Daily OHLCV (PK: ticker, date)
+- `fact_news_raw` - Raw news (PK: news_id SHA256)
+- `fact_news_enriched` - Sentiment data
+- `feat_ticker_week` - Weekly features (PK: ticker, week_start_monday)
+
+@app/schema.sql
